@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const preferredRegion = 'bom1';
 
 // Temporary latency diagnostic — removed after measurement.
 export async function GET(request) {
