@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
+  Brain,
   Mic,
   Sparkles,
   Square,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
 import { useSpeech } from '@/components/SpeechProvider';
 import {
@@ -24,6 +26,8 @@ export default function Composer({
   disabled,
   inputRef,
   model,
+  mode,
+  onModeChange,
   onNotice,
 }) {
   const speech = useSpeech();
@@ -267,9 +271,34 @@ export default function Composer({
                 <span className="composer-model-mark">
                   <Sparkles size={13} />
                 </span>
-                <span>NEW AI</span>
-                <span className="composer-model-separator" />
                 <span className="composer-model-name">{model || 'Gemini'}</span>
+                <span className="composer-model-separator" />
+                <div
+                  className="mode-toggle"
+                  role="group"
+                  aria-label="Answer mode"
+                >
+                  <button
+                    type="button"
+                    className={`mode-option ${mode === 'fast' ? 'is-active' : ''}`}
+                    onClick={() => onModeChange?.('fast')}
+                    aria-pressed={mode === 'fast'}
+                    title="Fast — quick answers (default)"
+                  >
+                    <Zap size={11} />
+                    Fast
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-option ${mode === 'smart' ? 'is-active' : ''}`}
+                    onClick={() => onModeChange?.('smart')}
+                    aria-pressed={mode === 'smart'}
+                    title="Smart — deeper answers, thoda zyada time lag sakta hai"
+                  >
+                    <Brain size={11} />
+                    Smart
+                  </button>
+                </div>
               </>
             )}
           </div>

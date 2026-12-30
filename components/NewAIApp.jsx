@@ -19,6 +19,7 @@ import {
   Toast,
 } from '@/components/Overlays';
 import {
+  MODE_KEY,
   STORAGE_KEY,
   createId,
   formatModelName,
@@ -35,10 +36,12 @@ export default function NewAIApp() {
   const [draft, setDraft] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [mode, setMode] = useState('fast');
   const [apiStatus, setApiStatus] = useState({
     checking: true,
     configured: false,
-    model: '',
+    fastModel: '',
+    smartModel: '',
   });
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
@@ -54,7 +57,9 @@ export default function NewAIApp() {
   );
 
   const messages = activeConversation?.messages || [];
-  const modelName = formatModelName(apiStatus.model);
+  const activeModel =
+    mode === 'smart' ? apiStatus.smartModel : apiStatus.fastModel;
+  const modelName = formatModelName(activeModel);
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -102,12 +107,18 @@ export default function NewAIApp() {
         setApiStatus({
           checking: false,
           configured: Boolean(data.configured),
-          model: data.model || 'gemini-3.5-flash',
+          fastModel: data.fastModel || data.model || 'gemini-3.5-flash-lite',
+          smartModel: data.smartModel || 'gemini-3.5-flash',
         });
       })
       .catch(() => {
         if (!alive) return;
-        setApiStatus({ checking: false, configured: false, model: '' });
+        setApiStatus({
+          checking: false,
+          configured: false,
+          fastModel: '',
+          smartModel: '',
+        });
       });
 
     return () => {
@@ -131,6 +142,22 @@ export default function NewAIApp() {
 
     return () => clearTimeout(timer);
   }, [conversations, activeId, hydrated]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(MODE_KEY) === 'smart') setMode('smart');
+    } catch {
+      // Keep the fast default when storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      // The mode still works for this session when storage is blocked.
+    }
+  }, [mode]);
 
   useEffect(() => {
     return () => {
@@ -235,7 +262,7 @@ export default function NewAIApp() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, mode }),
         signal: controller.signal,
       });
 
@@ -365,6 +392,17 @@ export default function NewAIApp() {
         speakIfAuto(assistantId, accumulated);
       }
     }
+  }
+
+  function handleModeChange(nextMode) {
+    if (nextMode !== 'fast' && nextMode !== 'smart') return;
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    showToast(
+      nextMode === 'smart'
+        ? 'Smart mode on — deeper answers, thoda zyada time lag sakta hai'
+        : 'Fast mode on — quick answers'
+    );
   }
 
   function handleSend(rawText) {
@@ -646,6 +684,8 @@ export default function NewAIApp() {
           isGenerating={isGenerating}
           inputRef={composerRef}
           model={modelName}
+          mode={mode}
+          onModeChange={handleModeChange}
           onNotice={showToast}
         />
       </main>

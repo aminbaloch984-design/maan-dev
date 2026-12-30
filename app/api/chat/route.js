@@ -85,9 +85,31 @@ Accuracy:
 const MAX_MESSAGES = 100;
 const MAX_TOTAL_CHARS = 120_000;
 
-// Google retires older models for new API keys. If the configured model is gone
-// or temporarily unavailable, retry once with a known-good model.
-const FALLBACK_MODEL = 'gemini-3.5-flash';
+const DEFAULT_FAST_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_SMART_MODEL = 'gemini-3.5-flash';
+
+function normalizeModel(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^models\//, '');
+}
+
+// Fast (default) uses the flash-lite model, which replies in about a second.
+// Smart uses the full flash model with thinking enabled for harder questions.
+// `GEMINI_MODEL` is still honoured as the Smart model for older setups.
+function getModels(mode) {
+  const fast = normalizeModel(process.env.GEMINI_FAST_MODEL) || DEFAULT_FAST_MODEL;
+  const smart =
+    normalizeModel(process.env.GEMINI_SMART_MODEL) ||
+    normalizeModel(process.env.GEMINI_MODEL) ||
+    DEFAULT_SMART_MODEL;
+  const primary = mode === 'smart' ? smart : fast;
+  const backups = [fast, smart, DEFAULT_FAST_MODEL].filter(
+    (candidate, index, list) =>
+      candidate && candidate !== primary && list.indexOf(candidate) === index
+  );
+  return [primary, ...backups];
+}
 
 async function callGemini({ apiKey, model, contents, signal }) {
   return fetch(
@@ -121,13 +143,6 @@ function getApiKey() {
   return (
     process.env.GEMINI_API_KEY?.trim() ||
     process.env.GOOGLE_API_KEY?.trim() ||
-    ''
-  );
-}
-
-function getModel() {
-  return (process.env.GEMINI_MODEL?.trim() || FALLBACK_MODEL).replace(
-    /^models\//,
     ''
   );
 }
@@ -179,7 +194,6 @@ async function readUpstreamError(response) {
 
 export async function POST(request) {
   const apiKey = getApiKey();
-  const model = getModel();
 
   if (!apiKey) {
     return NextResponse.json(
@@ -201,6 +215,10 @@ export async function POST(request) {
       { status: 400 }
     );
   }
+
+  // Client sends only a mode name; the real model names stay server-side.
+  const mode = body?.mode === 'smart' ? 'smart' : 'fast';
+  const models = getModels(mode);
 
   const incoming = Array.isArray(body?.messages) ? body.messages : null;
   if (!incoming || incoming.length === 0) {
@@ -266,26 +284,34 @@ export async function POST(request) {
     cleaned.unshift({ role: 'user', parts: [{ text: 'Continue the conversation.' }] });
   }
 
-  let upstream;
+  // Google retires older models for new API keys and occasionally returns 503
+  // when a model is overloaded. Walk through known-good models until one works.
+  let upstream = null;
   try {
-    upstream = await callGemini({
-      apiKey,
-      model,
-      contents: cleaned,
-      signal: request.signal,
-    });
-
-    if (
-      !upstream.ok &&
-      model !== FALLBACK_MODEL &&
-      (upstream.status === 404 || upstream.status === 503)
-    ) {
-      upstream = await callGemini({
+    for (let index = 0; index < models.length; index += 1) {
+      const candidate = await callGemini({
         apiKey,
-        model: FALLBACK_MODEL,
+        model: models[index],
         contents: cleaned,
         signal: request.signal,
       });
+
+      const canRetry =
+        !candidate.ok &&
+        (candidate.status === 404 || candidate.status === 503) &&
+        index < models.length - 1;
+
+      if (!canRetry) {
+        upstream = candidate;
+        break;
+      }
+
+      // Discard this response body before trying the next model.
+      try {
+        await candidate.body?.cancel();
+      } catch {
+        // Body may already be closed.
+      }
     }
   } catch (error) {
     if (request.signal.aborted) {

@@ -14,6 +14,7 @@ A premium, Gemini-powered AI assistant built with **Next.js**, **React**, and **
 ## Features
 
 - **Streaming AI chat** powered by the Google Gemini API
+- **Fast and Smart modes** — Fast (default) uses `gemini-3.5-flash-lite` for ~1s replies; Smart uses `gemini-3.5-flash` for deeper answers
 - **Multi-turn conversations** with context retained for each chat
 - **Stop generation** and **regenerate** responses
 - **Chat management** — create, select, rename, search, clear, and delete
@@ -68,7 +69,9 @@ new-ai-next/.env.local
 
 ```env
 GEMINI_API_KEY=your_google_ai_studio_key
-GEMINI_MODEL=gemini-3.5-flash
+# Optional: override the models used by Fast (default) and Smart modes
+GEMINI_FAST_MODEL=gemini-3.5-flash-lite
+GEMINI_SMART_MODEL=gemini-3.5-flash
 ```
 
 If you ever need to recreate the file, copy `.env.example`:
