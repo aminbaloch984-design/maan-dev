@@ -7,7 +7,7 @@ A premium, Gemini-powered AI assistant built with **Next.js**, **React**, and **
 ![Gemini](https://img.shields.io/badge/Google-Gemini-7C6CFF)
 ![License](https://img.shields.io/badge/Storage-Local--only-4ED6A2)
 
-**Live app:** https://maan-dev-rose.vercel.app  
+**Live app:** https://nabeel-ameen.vercel.app  
 **Source:** https://github.com/aminbaloch984-design/maan-dev  
 **Created by:** Mohammed Nabeel
 
