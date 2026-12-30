@@ -1,27 +1,43 @@
 import './globals.css';
 
+const SITE_URL = 'https://maan-dev-rose.vercel.app';
+const SITE_TITLE = 'Nabeel Ameen';
+const SITE_DESCRIPTION =
+  'Nabeel Ameen — NEW AI, a personal AI assistant for coding, learning, web development and everyday questions. Powered by Google Gemini.';
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'NEW AI — Mohammed Nabeel’s personal AI',
-    template: '%s · NEW AI',
+    default: SITE_TITLE,
+    template: '%s · Nabeel Ameen',
   },
-  description:
-    'NEW AI is the personal AI assistant of Mohammed Nabeel — built for coding, learning, web development, Android apps and everyday questions. Powered by Google Gemini.',
-  applicationName: 'NEW AI',
+  description: SITE_DESCRIPTION,
+  applicationName: 'Nabeel Ameen',
   keywords: [
-    'NEW AI',
+    'Nabeel Ameen',
     'Mohammed Nabeel',
+    'NEW AI',
     'AI assistant',
     'Gemini',
     'coding assistant',
     'AI chat',
   ],
-  authors: [{ name: 'Mohammed Nabeel' }],
+  authors: [{ name: 'Nabeel Ameen' }],
+  creator: 'Nabeel Ameen',
   openGraph: {
-    title: 'NEW AI — Mohammed Nabeel’s personal AI',
+    title: 'Nabeel Ameen — Personal AI Assistant',
     description:
-      'Think faster, build smarter, and learn anything with NEW AI.',
+      'Think faster, build smarter, and learn anything with Nabeel Ameen’s NEW AI.',
+    siteName: 'Nabeel Ameen',
     type: 'website',
+    url: SITE_URL,
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Nabeel Ameen — Personal AI Assistant',
+    description:
+      'Think faster, build smarter, and learn anything with Nabeel Ameen’s NEW AI.',
   },
 };
 
